@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Administración - Formularios</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-color: #3b82f6;
+            --accent-hover: #2563eb;
+            --border-color: #334155;
+            --success-color: #10b981;
+            --error-color: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        header {
+            max-width: 1200px;
+            margin: 0 auto 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1rem;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(to right, var(--accent-color), #8b5cf6);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .refresh-btn {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .refresh-btn:hover {
+            border-color: var(--accent-color);
+            color: var(--accent-color);
+        }
+
+        main {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            overflow: hidden;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th {
+            background-color: rgba(15, 23, 42, 0.5);
+            padding: 1rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            border-bottom: 1px solid var(--border-color);
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-primary);
+            vertical-align: top;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background-color: rgba(255, 255, 255, 0.02);
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background-color: rgba(59, 130, 246, 0.1);
+            color: var(--accent-color);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+
+        .empty-state {
+            padding: 4rem 2rem;
+            text-align: center;
+            color: var(--text-secondary);
+        }
+
+        .loading-state {
+            padding: 4rem 2rem;
+            text-align: center;
+            color: var(--accent-color);
+            font-weight: 500;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .spinner {
+            width: 24px;
+            height: 24px;
+            border: 3px solid rgba(59, 130, 246, 0.3);
+            border-radius: 50%;
+            border-top-color: var(--accent-color);
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+
+        .data-grid {
+            display: grid;
+            gap: 0.5rem;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            /* Increased min-width for better spacing */
+        }
+
+        .data-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            word-break: break-word;
+        }
+
+        .data-label {
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            display: block;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.25rem;
+        }
+
+        .data-value {
+            color: var(--text-primary);
+            line-height: 1.5;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 1rem;
+            }
+
+            h1 {
+                font-size: 1.5rem;
+            }
+
+            th,
+            td {
+                padding: 0.75rem;
+                font-size: 0.9rem;
+            }
+
+            .data-grid {
+                grid-template-columns: 1fr;
+                /* Stack on mobile */
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>📋 Formularios Recibidos</h1>
+        <button id="refreshBtn" class="refresh-btn">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.3" />
+            </svg>
+            Actualizar
+        </button>
+    </header>
+
+    <main>
+        <div class="glass-panel">
+            <div class="table-container">
+                <table id="formsTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Fecha</th>
+                            <th>Datos del Formulario</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <!-- Data will be injected here -->
+                    </tbody>
+                </table>
+            </div>
+            <div id="loadingState" class="loading-state">
+                <div class="spinner"></div>
+                Cargando formularios...
+            </div>
+            <div id="emptyState" class="empty-state" style="display: none;">
+                No se encontraron formularios en la base de datos.
+            </div>
+            <div id="errorState" class="empty-state" style="display: none; color: var(--error-color);">
+                Error al cargar los datos. Verifica la consola para más detalles.
+            </div>
+        </div>
+    </main>
+
+    <script type="module">
+        // Import the functions you need from the SDKs you need
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        // Your web app's Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyAQM_x6St1xQ-nfzlUciYIZGxsvky-62zA",
+            authDomain: "marcapp-5711e.firebaseapp.com",
+            projectId: "marcapp-5711e",
+            storageBucket: "marcapp-5711e.firebasestorage.app",
+            messagingSenderId: "1086198954247",
+            appId: "1:1086198954247:web:225b9f7498372929ee6da2"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // CONFIGURATION
+        const COLLECTION_NAME = "messages"; // Change this if your collection name is different
+
+        // Define the order of fields here. Fields not listed will appear at the end, sorted alphabetically.
+        const FIELD_ORDER = [
+            "nombre",
+            "name",
+            "apellido",
+            "lastname",
+            "email",
+            "correo",
+            "telefono",
+            "phone",
+            "celular",
+            "asunto",
+            "subject",
+            "mensaje",
+            "message",
+            "comentarios"
+        ];
+
+        const tableBody = document.getElementById('tableBody');
+        const loadingState = document.getElementById('loadingState');
+        const emptyState = document.getElementById('emptyState');
+        const errorState = document.getElementById('errorState');
+        const refreshBtn = document.getElementById('refreshBtn');
+
+        async function fetchForms() {
+            // Reset UI
+            tableBody.innerHTML = '';
+            loadingState.style.display = 'flex';
+            emptyState.style.display = 'none';
+            errorState.style.display = 'none';
+
+            try {
+                // Try to sort by timestamp if available, otherwise just get the collection
+                let q;
+                try {
+                    // Assuming there might be a 'timestamp' or 'date' field.
+                    // If not, this might fail or just return unordered.
+                    // For now, let's just fetch all and render.
+                    // To fetch ordered, we would need a composite index usually if mixing filters.
+                    // Simple collection fetch:
+                    q = collection(db, COLLECTION_NAME);
+                } catch (e) {
+                    q = collection(db, COLLECTION_NAME);
+                }
+
+                const querySnapshot = await getDocs(q);
+
+                loadingState.style.display = 'none';
+
+                if (querySnapshot.empty) {
+                    emptyState.style.display = 'block';
+                    return;
+                }
+
+                querySnapshot.forEach((doc) => {
+                    const data = doc.data();
+                    const id = doc.id;
+
+                    // Construct the row
+                    const tr = document.createElement('tr');
+
+                    // Attempt to find a date field
+                    let dateStr = 'N/A';
+                    // Common date field names
+                    const dateField = data.timestamp || data.date || data.fecha || data.createdAt || data.created_at;
+
+                    if (dateField) {
+                        if (dateField.seconds) { // Firestore Timestamp
+                            dateStr = new Date(dateField.seconds * 1000).toLocaleString();
+                        } else if (dateField instanceof Date) {
+                            dateStr = dateField.toLocaleString();
+                        } else {
+                            dateStr = new Date(dateField).toLocaleString();
+                        }
+                    }
+
+                    // Format the rest of the data as a list or key-value pairs
+                    let contentHtml = '<div class="data-grid">';
+
+                    // Get keys and sort them
+                    const keys = Object.keys(data).filter(k => k !== 'timestamp' && k !== 'date' && k !== 'fecha');
+
+                    keys.sort((a, b) => {
+                        const indexA = FIELD_ORDER.indexOf(a.toLowerCase());
+                        const indexB = FIELD_ORDER.indexOf(b.toLowerCase());
+
+                        if (indexA !== -1 && indexB !== -1) return indexA - indexB;
+                        if (indexA !== -1) return -1;
+                        if (indexB !== -1) return 1;
+
+                        return a.localeCompare(b);
+                    });
+
+                    for (const key of keys) {
+                        const value = data[key];
+
+                        let displayValue = value;
+                        if (typeof value === 'object' && value !== null) {
+                            displayValue = JSON.stringify(value);
+                        }
+
+                        contentHtml += `
+                        <div class="data-item">
+                            <span class="data-label">${key}</span>
+                            <span class="data-value">${displayValue}</span>
+                        </div>
+                    `;
+                    }
+                    contentHtml += '</div>';
+
+                    tr.innerHTML = `
+                    <td style="font-family: monospace; color: var(--accent-color);">${id.substring(0, 8)}...</td>
+                    <td style="white-space: nowrap;">${dateStr}</td>
+                    <td>${contentHtml}</td>
+                `;
+
+                    tableBody.appendChild(tr);
+                });
+
+            } catch (error) {
+                console.error("Error fetching documents: ", error);
+                loadingState.style.display = 'none';
+                errorState.style.display = 'block';
+                errorState.textContent = `Error: ${error.message} (Verifica la consola)`;
+            }
+        }
+
+        // Initial fetch
+        fetchForms();
+
+        // Refresh button
+        refreshBtn.addEventListener('click', fetchForms);
+
+    </script>
+
+</body>
+
+</html>
